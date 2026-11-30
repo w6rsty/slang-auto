@@ -4,6 +4,12 @@ Rust 2024 bindings for the Slang shader compiler, with header-generated C++ API
 coverage and an ergonomic ownership layer. Requires Rust **1.85+**, libclang,
 a C++17 compiler, and a matching Slang SDK.
 
+**Slang v2026.23 verified on Windows x64 MSVC (2026-12-01)**, including
+Descriptor Heap buffer-argument specialization, texture/sampler heaps, and
+descriptor-array fallback. All 15 focused SPIR-V binaries passed SPIRV-Tools
+v2026.3 validation for Vulkan 1.3. GPU execution was not tested. See the
+[compatibility notes and validation command](https://github.com/w6rsty/slang-auto#slang-sdk-compatibility).
+
 ```toml
 [dependencies]
 slang-auto = "0.1.0"

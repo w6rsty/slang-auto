@@ -8,6 +8,37 @@
 | `slang-auto-sys` | Clang AST -> C++ C ABI bridge -> bindgen Rust declarations; the complete low-level API |
 | `slang-auto` | Reference counting, strings, diagnostics, compilation workflow, and reflection views with lifetimes |
 
+## Slang SDK Compatibility
+
+**Slang v2026.23 verified on Windows x64 MSVC (2026-12-01).** The generated
+bindings and safe Rust compilation/reflection APIs pass the workspace tests.
+CI now pins v2026.23 for Windows and Linux; the local verification described
+here covers Windows only.
+
+Descriptor Heap coverage includes six mixed scalar/vector `ByteAddressBuffer`
+helper-call cases (including `[noinline]`, writable buffers, and mixed texture/
+buffer arguments), texture/sampler heaps with nonuniform indices, and the
+descriptor-array fallback without `spvDescriptorHeapEXT`. Both session-wide
+and per-target capability options are exercised. All **15 SPIR-V binaries**
+pass SPIRV-Tools v2026.3 validation for Vulkan 1.3.
+
+The [v2026.23 heap-fetch specialization fix](https://github.com/shader-slang/slang/pull/14654)
+is internal to the compiler and requires no Rust wrapper changes. The same
+two-helper shader fails SPIR-V validation with v2026.17.1, so use v2026.23 for
+these mixed-type heap-buffer calls. This verifies compilation and reflection;
+GPU execution and driver support for `VK_EXT_descriptor_heap` are not tested.
+
+To repeat the focused validation with a matching SDK selected as below:
+
+```powershell
+$env:SLANG_AUTO_SPIRV_VAL = 'C:/VulkanSDK/1.4.357.0/Bin/spirv-val.exe'
+cargo test -p slang-auto --test descriptor_heap --locked -- --nocapture
+```
+
+`SLANG_AUTO_SPIRV_VAL` is optional for ordinary tests. When set, a missing
+validator or invalid binary fails the test. Without it, the tests still check
+typed scalar/vector buffer views and the expected heap/descriptor-array output.
+
 ## Quick Start
 
 Building requires Rust 1.85 or later, libclang, a C++17 compiler, and the Slang SDK. On Windows, use the MSVC Build Tools and Windows SDK; LLVM provides `libclang.dll`. The SDK headers, libraries, and runtime DLLs must all come from the same version and target architecture.
@@ -15,7 +46,7 @@ Building requires Rust 1.85 or later, libclang, a C++17 compiler, and the Slang 
 Standalone local SDK:
 
 ```powershell
-$env:SLANG_DIR = 'C:/Users/worse/scoop/apps/slang/2026.17.1'
+$env:SLANG_DIR = 'C:/SDKs/slang-2026.23'
 $env:LIBCLANG_PATH = 'C:/Users/worse/scoop/apps/llvm/current/bin'
 $env:PATH = "$env:SLANG_DIR/bin;$env:PATH"
 cargo run -p slang-auto --example compile
@@ -32,7 +63,7 @@ $env:PATH = "$env:VULKAN_SDK/Bin;$env:PATH"
 cargo run -p slang-auto --example compile
 ```
 
-Linux and macOS use the same configuration variables. At runtime, set `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH` as appropriate for the system, or install the libraries where the dynamic loader can find them. Windows x64 MSVC is the locally tested platform. Linux x64 has been added to GitHub Actions, but its first remote run must be confirmed after pushing. macOS is not yet included in CI.
+Linux and macOS use the same configuration variables. At runtime, set `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH` as appropriate for the system, or install the libraries where the dynamic loader can find them. Windows x64 MSVC is the locally verified platform. GitHub Actions is configured for Windows x64 and Linux x64. macOS is not yet included in CI.
 
 
 ```rust
